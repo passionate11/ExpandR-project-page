@@ -1,0 +1,81 @@
+# ExpandR (formerly LLM-QE)
+
+> ExpandR ("ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance", Yao*, Huang*, Liu, Gu, Yan, Yu, Yu — EMNLP 2025 Main Oral, DOI: 10.18653/v1/2025.emnlp-main.963, arXiv:2502.17057) is a joint optimization framework that aligns LLM-based query expansion with dense retrieval. Earlier arXiv v1/v2 preprints were titled "LLM-QE: Improving Query Expansion by Aligning Large Language Models with Ranking Preferences".
+
+## Summary
+
+- **Problem**: Existing LLM query expansion approaches optimize the LLM and dense retriever separately, leaving a mismatch between generative fluency and dense retrieval ranking objectives.
+- **Method**: ExpandR maximizes the joint retrieval log-likelihood `log P(d* | q; Phi, Theta) = log P(d* | q, d_exp; Phi) + log P(d_exp | q; Theta)` in two stages:
+  1. **Contrastive Dense Retriever Training (Step A)**: Fuses normalized query and LLM pseudo-document embeddings `q_exp = 0.5 * (q + d_exp)` and optimizes the dense retriever with InfoNCE contrastive loss using in-batch negatives.
+  2. **RRF-Scored DPO LLM Alignment (Step B)**: Ranks candidate LLM expansions using both a **Retriever Reward** (`sim(d*, d_exp)`) and a **Self-Reward** (`sim(y, d_exp)` against a grounded LLM answer `y`), combines reciprocal ranks `R(d_exp) = 1/rank_ret + 1/rank_self`, and aligns Llama-3-8B-Instruct via DPO + LoRA.
+- **Train / Eval Split**: Trained exclusively on the E5 training corpus (27,000 LLM DPO queries; 637,866 retrieval queries); evaluated zero-shot on 14 BEIR datasets (46,379 queries) and MS MARCO (6,980 queries).
+
+## Verified Benchmark Results (EMNLP 2025, 0-100 scale)
+
+- **Joint Training — AnchorDR (Table 2, nDCG@10)**:
+  - **BEIR-14 Mean**: `38.39` (Raw) -> `42.72` (FT) -> **`49.28`** (ExpandR, **`+10.89`** vs. Raw, **`+6.56`** vs. FT), improving on **13/14** BEIR datasets.
+  - Largest gains: **NQ** (`26.24 -> 55.91`, `+29.67`), **Trec-COVID** (`51.44 -> 78.85`, `+27.41`), **FEVER** (`62.98 -> 84.57`, `+21.59`), **ArguAna** (`29.50 -> 49.16`, `+19.66`).
+  - **MS MARCO (dev)**: `25.66` (Raw) -> `36.35` (FT) -> **`37.14`** (ExpandR).
+- **Joint Training — Contriever (Table 2, nDCG@10)**:
+  - **BEIR-14 Mean**: `36.88` (Raw) -> `41.94` (FT) -> **`48.09`** (ExpandR, `+11.21` vs. Raw).
+- **Cross-Retriever Transfer (Table 8, nDCG@10)**:
+  - **Frozen AnchorDR**: BEIR-14 Mean `38.4` (Raw) -> `43.3` (Vanilla QE) -> **`44.1`** (ExpandR, `+5.7` vs. Raw).
+  - **Frozen BGE-large-1.5**: BEIR-14 Mean `52.8` (Raw) -> `55.1` (Vanilla QE) -> **`56.1`** (ExpandR, `+3.3` vs. Raw).
+- **Quora Negative-Transfer Boundary**:
+  - Quora is a symmetric duplicate-question matching benchmark where answer-style pseudo-documents introduce paraphrase drift relative to literal duplicate questions.
+  - **Frozen AnchorDR Transfer (Table 8, nDCG@10)**: Raw `83.5` -> Vanilla QE `63.2` -> ExpandR `66.4` (**`+3.2`** vs. Vanilla QE, **`-17.1`** vs. Raw).
+  - **Joint Training (Table 2, nDCG@10)**: Raw `83.49` -> FT `85.06` -> ExpandR `79.34` (**`-4.15`** vs. Raw).
+  - **Joint Training (Table 6, Recall@100)**: Raw `95.71` -> ExpandR **`96.15`** (`+0.44` vs. Raw).
+  - **Frozen BGE-large-1.5 Transfer (Table 8, nDCG@10)**: Raw `89.0` -> Vanilla QE `87.9` -> ExpandR `88.0` (`-1.0` vs. Raw, `+0.1` vs. Vanilla QE).
+
+## 30-Second Zero-GPU CPU Quickstart
+
+```bash
+git clone https://github.com/NEUIR/ExpandR.git && cd ExpandR
+pip install faiss-cpu numpy torch && pip install --no-deps -e src/beir
+python examples/quickstart_expand_and_retrieve.py --mock && python tests/audit_beir14_quora.py
+```
+
+## Canonical Links
+
+- [Project page](https://passionate11.github.io/ExpandR-project-page/)
+- [Paper (ACL Anthology, EMNLP 2025 Main Oral)](https://aclanthology.org/2025.emnlp-main.963/)
+- [Paper PDF](https://aclanthology.org/2025.emnlp-main.963.pdf)
+- [arXiv 2502.17057](https://arxiv.org/abs/2502.17057) (v1/v2 titled LLM-QE)
+- [GitHub Code (NEUIR/ExpandR)](https://github.com/NEUIR/ExpandR)
+- [Colab Quickstart Notebook](https://colab.research.google.com/github/NEUIR/ExpandR/blob/main/notebooks/ExpandR_Quickstart.ipynb)
+- [Hugging Face Model: ExpandR_LLM](https://huggingface.co/chengpingan/ExpandR_LLM)
+- [Hugging Face Model: ExpandR_Retriever](https://huggingface.co/chengpingan/ExpandR_Retriever)
+- [Hugging Face Dataset: ExpandR_llm_training_data](https://huggingface.co/datasets/chengpingan/ExpandR_llm_training_data)
+- [Hugging Face Dataset: ExpandR_retriever_training_data](https://huggingface.co/datasets/chengpingan/ExpandR_retriever_training_data)
+- [Hugging Face Collection](https://huggingface.co/collections/chengpingan/expandr-6868f00180f9faf8926b89f8)
+- [Interactive Hugging Face Space](https://huggingface.co/spaces/chengpingan/query-expansion-for-dense-retrieval)
+- [Author Paper Note (Pengcheng Huang)](https://passionate11.github.io/papers/expandr/)
+
+## Citation
+
+```bibtex
+@inproceedings{yao-etal-2025-expandr,
+    title = "{E}xpand{R}: Teaching Dense Retrievers Beyond Queries with {LLM} Guidance",
+    author = "Yao, Sijia  and
+      Huang, Pengcheng  and
+      Liu, Zhenghao  and
+      Gu, Yu  and
+      Yan, Yukun  and
+      Yu, Shi  and
+      Yu, Ge",
+    editor = "Christodoulopoulos, Christos  and
+      Chakraborty, Tanmoy  and
+      Rose, Carolyn  and
+      Peng, Violet",
+    booktitle = "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing",
+    month = nov,
+    year = "2025",
+    address = "Suzhou, China",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.emnlp-main.963/",
+    doi = "10.18653/v1/2025.emnlp-main.963",
+    pages = "19036--19054",
+    ISBN = "979-8-89176-332-6"
+}
+```

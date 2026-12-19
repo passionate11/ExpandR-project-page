@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ExpandR (LLM-QE) — Teaching Dense Retrievers Beyond Queries with LLM Guidance | EMNLP 2025 Oral</title>
+<meta name="description" content="ExpandR (EMNLP 2025 Main Oral, formerly LLM-QE, arXiv:2502.17057) jointly optimizes LLM query expansion via RRF-scored DPO and dense retrieval via contrastive alignment, raising AnchorDR BEIR-14 mean nDCG@10 from 38.39 to 49.28 (+10.89) across 13/14 datasets while documenting the Quora duplicate-question boundary." />
+<meta name="author" content="Sijia Yao, Pengcheng Huang, Zhenghao Liu, Yu Gu, Yukun Yan, Shi Yu, Ge Yu" />
+<meta name="keywords" content="ExpandR, LLM-QE, dense retrieval, query expansion, direct preference optimization, DPO, Reciprocal Rank Fusion, AnchorDR, Contriever, BEIR, Quora negative transfer, retrieval-augmented generation, RAG, EMNLP 2025" />
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+<meta name="theme-color" content="#4f46e5" />
+<meta name="color-scheme" content="light only" />
+<link rel="canonical" href="https://passionate11.github.io/ExpandR-project-page/" />
+<link rel="author" href="https://passionate11.github.io/" />
+
+<!-- Open Graph / Social -->
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="ExpandR Project Page" />
+<meta property="og:url" content="https://passionate11.github.io/ExpandR-project-page/" />
+<meta property="og:title" content="ExpandR (LLM-QE): Teaching Dense Retrievers Beyond Queries with LLM Guidance (EMNLP 2025 Oral)" />
+<meta property="og:description" content="Jointly optimizes LLM query expansion (RRF-DPO) and dense retrieval (contrastive alignment): 38.39 to 49.28 (+10.89) BEIR-14 mean nDCG@10 on AnchorDR, with 30-second CPU quickstart and Quora boundary audit." />
+<meta property="og:image" content="https://passionate11.github.io/ExpandR-project-page/assets/expandr.png" />
+<meta property="og:image:alt" content="ExpandR two-stage joint optimization framework diagram: Step A LLM-guided contrastive dense retriever training and Step B RRF-scored DPO LLM alignment" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="ExpandR (LLM-QE) — EMNLP 2025 Main Oral" />
+<meta name="twitter:description" content="Teaching Dense Retrievers Beyond Queries with LLM Guidance: +10.89 BEIR-14 nDCG@10 on AnchorDR, open checkpoints on Hugging Face, and 30s CPU quickstart." />
+<meta name="twitter:image" content="https://passionate11.github.io/ExpandR-project-page/assets/expandr.png" />
+
+<!-- Google Scholar / Highwire Press citation metadata -->
+<meta name="citation_title" content="ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance" />
+<meta name="citation_author" content="Sijia Yao" />
+<meta name="citation_author" content="Pengcheng Huang" />
+<meta name="citation_author" content="Zhenghao Liu" />
+<meta name="citation_author" content="Yu Gu" />
+<meta name="citation_author" content="Yukun Yan" />
+<meta name="citation_author" content="Shi Yu" />
+<meta name="citation_author" content="Ge Yu" />
+<meta name="citation_publication_date" content="2025/11" />
+<meta name="citation_conference_title" content="Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing" />
+<meta name="citation_publisher" content="Association for Computational Linguistics" />
+<meta name="citation_doi" content="10.18653/v1/2025.emnlp-main.963" />
+<meta name="citation_isbn" content="979-8-89176-332-6" />
+<meta name="citation_arxiv_id" content="2502.17057" />
+<meta name="citation_firstpage" content="19036" />
+<meta name="citation_lastpage" content="19054" />
+<meta name="citation_abstract_html_url" content="https://aclanthology.org/2025.emnlp-main.963/" />
+<meta name="citation_pdf_url" content="https://aclanthology.org/2025.emnlp-main.963.pdf" />
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%234f46e5%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%237c3aed%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%279%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%2713.5%27%20cy%3D%2713.5%27%20r%3D%275.5%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%2F%3E%3Cpath%20d%3D%27M17.8%2017.8L24.5%2024.5M20%208.5h4.5M22.25%206.25v4.5%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="static/css/style.css" />
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ScholarlyArticle",
+      "@id": "https://passionate11.github.io/ExpandR-project-page/#paper",
+      "name": "ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance",
+      "headline": "ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance",
+      "alternateName": [
+        "LLM-QE",
+        "ExpandR",
+        "LLM-QE: Improving Query Expansion by Aligning Large Language Models with Ranking Preferences"
+      ],
+      "abstract": "Large language models (LLMs) have demonstrated significant potential in enhancing dense retrieval through query augmentation. However, most existing methods treat the LLM and the retriever as separate modules, overlooking the alignment between generation and ranking objectives. In this work, we propose ExpandR, a unified LLM-augmented dense retrieval framework that jointly optimizes both the LLM and the retriever. ExpandR employs the LLM to generate semantically rich query expansions, which are leveraged to enhance the retriever's training. Simultaneously, the LLM is trained using Direct Preference Optimization (DPO), guided by a carefully designed reward function that balances retrieval effectiveness and generation consistency. This joint optimization paradigm enables mutual adaptation between the LLM and the retriever, resulting in query expansions that are both informative and well-suited for retrieval. Experimental results on multiple benchmarks show that ExpandR consistently outperforms strong baselines, achieving more than a 5% improvement in retrieval performance.",
+      "datePublished": "2025-11",
+      "inLanguage": "en",
+      "url": "https://passionate11.github.io/ExpandR-project-page/",
+      "sameAs": [
+        "https://doi.org/10.18653/v1/2025.emnlp-main.963",
+        "https://aclanthology.org/2025.emnlp-main.963/",
+        "https://arxiv.org/abs/2502.17057",
+        "https://huggingface.co/papers/2502.17057"
+      ],
+      "identifier": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "DOI",
+          "value": "10.18653/v1/2025.emnlp-main.963"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "arXiv",
+          "value": "2502.17057"
+        }
+      ],
+      "pageStart": "19036",
+      "pageEnd": "19054",
+      "image": "https://passionate11.github.io/ExpandR-project-page/assets/expandr.png",
+      "keywords": [
+        "ExpandR",
+        "LLM-QE",
+        "dense retrieval",
+        "query expansion",
+        "Direct Preference Optimization",
+        "Reciprocal Rank Fusion",
+        "BEIR",
+        "EMNLP 2025"
+      ],
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Sijia Yao",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Northeastern University"
+          }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://passionate11.github.io/#person",
+          "name": "Pengcheng Huang",
+          "url": "https://passionate11.github.io/",
+          "identifier": "https://orcid.org/0009-0006-1236-5500",
+          "sameAs": "https://orcid.org/0009-0006-1236-5500",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Northeastern University"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Zhenghao Liu",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Northeastern University"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Yu Gu",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Northeastern University"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Yukun Yan",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Tsinghua University"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Shi Yu",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Tsinghua University"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Ge Yu",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Northeastern University"
+          }
+        }
+      ],
+      "isPartOf": {
+        "@type": "PublicationEvent",
+        "name": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP 2025 Main, Oral)",
+        "startDate": "2025-11",
+        "location": {
+          "@type": "Place",
+          "name": "Suzhou, China"
+        }
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Association for Computational Linguistics"
+      },
+      "codeRepository": "https://github.com/NEUIR/ExpandR"
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://passionate11.github.io/ExpandR-project-page/#code",
+      "name": "NEUIR/ExpandR",
+      "description": "Official PyTorch implementation of ExpandR (EMNLP 2025 Main Oral) for joint LLM query expansion (RRF-DPO) and dense retriever training, BEIR-14 evaluation, and Quora failure-boundary auditing.",
+      "codeRepository": "https://github.com/NEUIR/ExpandR",
+      "url": "https://github.com/NEUIR/ExpandR",
+      "programmingLanguage": "Python",
+      "license": "https://opensource.org/licenses/MIT",
+      "about": {
+        "@id": "https://passionate11.github.io/ExpandR-project-page/#paper"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://passionate11.github.io/ExpandR-project-page/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What problem does ExpandR solve in LLM-augmented dense retrieval?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Conventional LLM query expansion methods treat the LLM generator and dense retriever as independent modules: the LLM generates fluent text without knowing what helps the retriever rank relevant documents, while the retriever is trained only on raw queries. ExpandR (formerly arXiv preprint LLM-QE) closes this gap by jointly optimizing both modules so the dense retriever learns to exploit expanded query representations and the LLM learns to generate expansions aligned with ranking preferences."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does ExpandR jointly optimize the LLM expander and the dense retriever?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ExpandR decomposes the joint retrieval likelihood P(d_* | q; Phi, Theta) = P(d_* | q, d^exp; Phi) * P(d^exp | q; Theta) into two complementary stages. First, the dense retriever (Phi) is trained contrastively with in-batch negatives using the averaged query-expansion embedding (q + d^exp) / 2. Second, candidate expansions from the LLM (Theta) are ranked by combining a retriever reward (similarity to the ground-truth document) and a self-reward (similarity to an LLM-generated answer) via Reciprocal Rank Fusion (1/rank_ret + 1/rank_self) to construct preference pairs for Direct Preference Optimization (DPO)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What are ExpandR's verified BEIR-14 gains and what is the Quora failure boundary?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On zero-shot BEIR-14 (EMNLP 2025 Table 2, nDCG@10), jointly trained ExpandR raises AnchorDR mean performance from 38.39 to 49.28 (+10.89 vs. raw query; +6.56 vs. standard fine-tuning at 42.72), improving on 13 of 14 datasets with peak gains on NQ (+29.67) and Trec-COVID (+27.41). The lone counterexample is Quora duplicate-question matching, where answer-style pseudo-documents introduce paraphrase drift relative to literal duplicate questions: Quora drops from 83.49 to 79.34 (-4.15) under joint training (Table 2, though Recall@100 rises from 95.71 to 96.15 in Table 6), and on frozen AnchorDR transfer (Table 8) ExpandR recovers +3.2 over vanilla QE (63.2 to 66.4) yet remains -17.1 below raw queries (83.5). Practitioners should benchmark against raw queries and disable generative expansion on symmetric duplicate-question retrieval."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I reproduce or test ExpandR in 30 seconds on CPU without a GPU?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Clone https://github.com/NEUIR/ExpandR, install faiss-cpu, numpy, torch, and editable src/beir (pip install --no-deps -e src/beir), and run python examples/quickstart_expand_and_retrieve.py --mock followed by python tests/audit_beir14_quora.py. This executes the real Promptor, DenseEncoderModel embedding fusion, CPU FAISS search, and EMNLP 2025 BEIR-14/Quora audit in under 30 seconds with zero downloads. You can also launch notebooks/ExpandR_Quickstart.ipynb directly in Google Colab."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+
+<body>
+
+<a class="skip-link" href="#overview">Skip to content</a>
+
+<!-- ================= NAV ================= -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">
+      <span class="brand-badge">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="navg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4f46e5"/>
+              <stop offset="1" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="9" fill="url(#navg)"/>
+          <circle cx="13.5" cy="13.5" r="5.5" fill="none" stroke="#fff" stroke-width="2.4"/>
+          <path d="M17.8 17.8L24.5 24.5M20 8.5h4.5M22.25 6.25v4.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">ExpandR</span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Primary">
+      <a href="#overview">Overview</a>
+      <a href="#method">Method</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#results">Results</a>
+      <a href="#resources">Resources</a>
+      <a href="#faq">FAQ</a>
+      <a href="#zh">中文速览</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<a id="top"></a>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="container">
+    <div class="badge-row">
+      <span class="venue-badge">EMNLP 2025 Main &middot; Oral</span>
+      <span class="alias-badge">Formerly arXiv v1/v2: LLM-QE (arXiv:2502.17057)</span>
+    </div>
+
+    <h1 class="hero-title">ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance</h1>
+    <p class="hero-subtitle">
+      Jointly optimizing <strong>preference-aligned LLM query expansion</strong> and <strong>contrastive dense retrieval</strong> so query expansions match how dense retrievers rank documents.
+    </p>
+
+    <div class="authors">
+      <span class="author">Sijia Yao<sup>1,*</sup></span>
+      <span class="author"><a href="https://passionate11.github.io/" target="_blank" rel="noopener">Pengcheng Huang</a><sup>1,*</sup></span>
+      <span class="author">Zhenghao Liu<sup>1,&dagger;</sup></span>
+      <span class="author">Yu Gu<sup>1</sup></span>
+      <span class="author">Yukun Yan<sup>2</sup></span>
+      <span class="author">Shi Yu<sup>2</sup></span>
+      <span class="author">Ge Yu<sup>1</sup></span>
+    </div>
+    <div class="affils">
+      <span><sup>1</sup> Northeastern University (NEUIR), China</span>
+      <span><sup>2</sup> Tsinghua University &amp; BNRist, China</span>
+    </div>
+    <div class="corr"><sup>*</sup> Equal contribution &nbsp;&middot;&nbsp; <sup>&dagger;</sup> Corresponding author</div>
+
+    <div class="hero-links">
+      <a class="btn btn-primary" href="https://aclanthology.org/2025.emnlp-main.963/" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Paper (EMNLP 2025)
+      </a>
+      <a class="btn" href="https://arxiv.org/abs/2502.17057" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        arXiv:2502.17057
+      </a>
+      <a class="btn" href="https://github.com/NEUIR/ExpandR" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        GitHub Code
+      </a>
+      <a class="btn btn-colab" href="https://colab.research.google.com/github/NEUIR/ExpandR/blob/main/notebooks/ExpandR_Quickstart.ipynb" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Open in Colab
+      </a>
+      <a class="btn" href="https://huggingface.co/chengpingan/ExpandR_LLM" target="_blank" rel="noopener">
+        HF: ExpandR_LLM
+      </a>
+      <a class="btn" href="https://huggingface.co/chengpingan/ExpandR_Retriever" target="_blank" rel="noopener">
+        HF: ExpandR_Retriever
+      </a>
+      <a class="btn" href="https://huggingface.co/collections/chengpingan/expandr-6868f00180f9faf8926b89f8" target="_blank" rel="noopener">
+        HF Datasets &amp; Collection
+      </a>
+      <a class="btn" href="https://huggingface.co/spaces/chengpingan/query-expansion-for-dense-retrieval" target="_blank" rel="noopener">
+        Interactive HF Space
+      </a>
+      <a class="btn" href="https://passionate11.github.io/papers/expandr/" target="_blank" rel="noopener">
+        Author Paper Note
+      </a>
+    </div>
+
+    <div class="tldr">
+      <b>TL;DR:</b> Existing LLM query expansion pipelines keep the generator and dense retriever decoupled. <strong>ExpandR</strong> jointly trains both: the dense retriever learns contrastively on fused query+expansion embeddings <code>(q + d_exp) / 2</code>, while the LLM is aligned with Direct Preference Optimization (DPO) using a Reciprocal Rank Fusion reward combining retrieval utility and answer consistency. Evaluated zero-shot on 14 BEIR datasets, ExpandR boosts AnchorDR mean nDCG@10 from <strong>38.39 &rarr; 49.28 (+10.89)</strong> across <strong>13/14</strong> datasets, while transparently delineating the <strong>Quora duplicate-question negative-transfer boundary</strong>.
+    </div>
+  </div>
+</section>
+
+<!-- ================= KEY STATS ================= -->
+<section class="section section-tight section-alt">
+  <div class="container">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num">49.28</div>
+        <div class="stat-cap"><strong>+10.89 nDCG@10</strong> vs. raw AnchorDR (38.39) and +6.56 vs. standard FT (42.72) on BEIR-14 (Table 2)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">13 / 14</div>
+        <div class="stat-cap">Zero-shot BEIR datasets improved; largest gains on <strong>NQ (+29.67)</strong> and <strong>Trec-COVID (+27.41)</strong></div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">56.1</div>
+        <div class="stat-cap"><strong>+3.3 nDCG@10</strong> zero-shot transfer onto frozen <strong>BGE-large-1.5</strong> (52.8 &rarr; 56.1, Table 8)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">30s</div>
+        <div class="stat-cap">Zero-GPU CPU quickstart &amp; automated BEIR-14 + Quora failure-boundary audit</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= OVERVIEW ================= -->
+<section class="section" id="overview">
+  <div class="container narrow">
+    <h2 class="kicker">Overview &amp; Abstract</h2>
+    <div class="prose">
+      <p>
+        Large language models (LLMs) have demonstrated significant potential in enhancing dense retrieval through query augmentation. However, most existing methods treat the LLM and the retriever as separate modules, overlooking the alignment between generation and ranking objectives.
+      </p>
+      <p>
+        We propose <strong>ExpandR</strong>, a unified LLM-augmented dense retrieval framework that jointly optimizes both the LLM and the dense retriever. ExpandR employs the LLM to generate semantically rich query expansions, which guide contrastive retriever training. Simultaneously, the LLM is fine-tuned with Direct Preference Optimization (DPO) using a reward function that balances retrieval effectiveness and generation consistency. Across BEIR and MS MARCO, this mutual adaptation produces query expansions that are both informative and directly tailored to dense retrieval, achieving more than a 5% improvement over strong baselines.
+      </p>
+    </div>
+
+    <dl class="facts">
+      <dt>Publication</dt>
+      <dd><strong>EMNLP 2025 Main Conference (Oral)</strong>, pp. 19036&ndash;19054 &middot; DOI: <a href="https://doi.org/10.18653/v1/2025.emnlp-main.963" target="_blank" rel="noopener">10.18653/v1/2025.emnlp-main.963</a></dd>
+      <dt>Preprint Alias</dt>
+      <dd><a href="https://arxiv.org/abs/2502.17057" target="_blank" rel="noopener">arXiv:2502.17057</a> (v1/v2 circulated as <em>"LLM-QE: Improving Query Expansion by Aligning Large Language Models with Ranking Preferences"</em>)</dd>
+      <dt>Model Backbones</dt>
+      <dd>Query Expander: <strong>Llama-3-8B-Instruct</strong> (DPO + LoRA) &middot; Dense Retrievers: <strong>AnchorDR</strong>, <strong>Contriever</strong>, <strong>BERT</strong> (+ zero-shot transfer to <strong>BGE-large-1.5</strong>)</dd>
+      <dt>Train / Eval Split</dt>
+      <dd>Strictly separated: trained on the <strong>E5</strong> training corpus (27,000 LLM DPO queries; 637,866 retrieval queries); evaluated zero-shot on <strong>BEIR-14</strong> (46,379 queries) and <strong>MS MARCO</strong> (6,980 queries)</dd>
+      <dt>Open Artifacts</dt>
+      <dd><a href="https://github.com/NEUIR/ExpandR" target="_blank" rel="noopener">NEUIR/ExpandR</a> (MIT License) &middot; <a href="https://huggingface.co/collections/chengpingan/expandr-6868f00180f9faf8926b89f8" target="_blank" rel="noopener">Hugging Face Collection</a> (2 models + 2 datasets + interactive Space)</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ================= METHOD ================= -->
+<section class="section section-alt" id="method">
+  <div class="container">
+    <h2 class="kicker">Architecture &amp; Two-Stage Joint Optimization</h2>
+    <p class="lead">
+      ExpandR models retrieval with LLM-generated query expansions as a unified probabilistic objective and optimizes both the retriever (&Phi;) and the LLM (&Theta;) in alternating stages.
+    </p>
+
+    <figure class="figure">
+      <img class="zoomable" src="assets/expandr.png" alt="ExpandR framework architecture showing Step A contrastive dense retriever training with averaged query-expansion embeddings and Step B RRF-scored DPO preference alignment combining self-reward and retriever reward models" width="1778" height="1488" />
+      <figcaption>
+        <strong>Figure 1 (click to enlarge):</strong> The ExpandR framework. <strong>Step A</strong> uses LLM-generated pseudo-documents to augment query representations and train the dense retriever contrastively. <strong>Step B</strong> scores sampled candidate expansions with both a <em>Self-Reward Model</em> (similarity to an LLM-generated answer) and a <em>Retriever Reward Model</em> (similarity to the ground-truth document), combining their reciprocal ranks to build preference pairs for DPO.
+      </figcaption>
+    </figure>
+
+    <div class="formula-bar">
+      <div class="formula-label">Joint Retrieval Likelihood Objective (Eq. 4&ndash;5)</div>
+      <div class="formula-math">log P(d* | q; &Phi;, &Theta;) = log P(d* | q, d_exp; &Phi;) + log P(d_exp | q; &Theta;)</div>
+    </div>
+
+    <div class="method-grid">
+      <div class="stage-card">
+        <span class="stage-tag">Step A &middot; Optimize Retriever (&Phi;)</span>
+        <h3>LLM-Guided Contrastive Dense Retrieval</h3>
+        <p>
+          With the LLM frozen, ExpandR prompts <code>d_exp = M(Instruct_q2d, q)</code> to generate an informative pseudo-document for query <code>q</code>. Both texts are encoded by the dense retriever, L2-normalized, and fused into a single expanded query representation <code>q_exp</code>. The retriever is then trained with InfoNCE contrastive loss using in-batch negatives so its embedding space learns to align fused expanded queries directly with ground-truth relevant passages <code>d*</code>.
+        </p>
+        <div class="stage-eq">
+q_exp = 0.5 &middot; (vec(q) + vec(d_exp))<br/>
+L_DR = -log [ exp(sim(q_exp, d*)) / (exp(sim(q_exp, d*)) + &Sigma; exp(sim(q_exp, d-))) ]
+        </div>
+      </div>
+
+      <div class="stage-card violet">
+        <span class="stage-tag">Step B &middot; Optimize LLM (&Theta;)</span>
+        <h3>Preference-Aligned Query Expansion via RRF-DPO</h3>
+        <p>
+          To align generation with both ranking utility and semantic faithfulness, ExpandR samples <em>n</em> candidate expansions <code>{d_1^exp, ..., d_n^exp}</code> per query and scores each candidate with two ranking signals: (1) <strong>Retriever Reward</strong> ranking by <code>sim(d*, d_i^exp)</code>, and (2) <strong>Self-Reward</strong> ranking by <code>sim(y, d_i^exp)</code> where <code>y</code> is a direct answer grounded in <code>(q, d*)</code>. Combining reciprocal ranks selects the highest-scoring expansion as chosen and lowest as rejected for <strong>DPO</strong> training.
+        </p>
+        <div class="stage-eq">
+R(d_i^exp) = 1 / rank_ret(d_i^exp) + 1 / rank_self(d_i^exp)<br/>
+Preference pair P = (q, d_chosen^exp, d_rejected^exp) &rarr; DPO + LoRA
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUICKSTART ================= -->
+<section class="section" id="quickstart">
+  <div class="container">
+    <h2 class="kicker">&#9889; 30-Second One-Click Quickstart</h2>
+    <p class="lead">
+      Run the end-to-end query expansion + dense retrieval + BEIR-14/Quora audit locally on CPU in 30 seconds, open the interactive Colab notebook, or evaluate the official Hugging Face checkpoints.
+    </p>
+
+    <div class="tabs" role="tablist" aria-label="Quickstart options">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="cpu">1. Zero-GPU 30s Local Demo</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="colab">2. One-Click Colab Notebook</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="ckpt">3. Official HF Checkpoints</button>
+    </div>
+
+    <!-- Tab 1: CPU Demo -->
+    <div class="tab-panel active" data-panel="cpu" role="tabpanel">
+      <div class="qs-card">
+        <h3>Zero-GPU 30-Second CPU Smoke Demo &amp; BEIR-14 Audit</h3>
+        <p>
+          Verifies <code>Promptor('q2d')</code>, <code>DenseEncoderModel</code> normalized <code>0.5 * (q + d_exp)</code> fusion, CPU FAISS indexing, and the EMNLP 2025 BEIR-14 + Quora reference checker with zero model downloads.
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar">
+            <span>bash &mdash; Zero-GPU CPU Quickstart</span>
+            <button class="copy-btn" type="button" data-copy-target="code-cpu">Copy</button>
+          </div>
+          <pre><code id="code-cpu">git clone https://github.com/NEUIR/ExpandR.git &amp;&amp; cd ExpandR
+pip install faiss-cpu numpy torch &amp;&amp; pip install --no-deps -e src/beir
+python examples/quickstart_expand_and_retrieve.py --mock &amp;&amp; python tests/audit_beir14_quora.py</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Colab -->
+    <div class="tab-panel" data-panel="colab" role="tabpanel">
+      <div class="qs-card">
+        <h3>Interactive Google Colab Quickstart</h3>
+        <p>
+          Launch <code>notebooks/ExpandR_Quickstart.ipynb</code> directly in Google Colab to walk through prompt construction, dense embedding fusion, FAISS retrieval, and the BEIR-14 / Quora evaluation audit with zero local setup.
+        </p>
+        <p style="margin-bottom: 16px;">
+          <a class="btn btn-colab" href="https://colab.research.google.com/github/NEUIR/ExpandR/blob/main/notebooks/ExpandR_Quickstart.ipynb" target="_blank" rel="noopener">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Open notebooks/ExpandR_Quickstart.ipynb in Google Colab
+          </a>
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar">
+            <span>Direct Notebook URL</span>
+            <button class="copy-btn" type="button" data-copy-target="code-colab">Copy</button>
+          </div>
+          <pre><code id="code-colab">https://colab.research.google.com/github/NEUIR/ExpandR/blob/main/notebooks/ExpandR_Quickstart.ipynb</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Official Checkpoints -->
+    <div class="tab-panel" data-panel="ckpt" role="tabpanel">
+      <div class="qs-card">
+        <h3>Evaluate Official Checkpoints (<code>ExpandR_LLM</code> + <code>ExpandR_Retriever</code>)</h3>
+        <p>
+          Because Llama-3-8B / vLLM requires modern <code>transformers&gt;=4.40</code> while AnchorDR's <code>FairseqT5Tokenizer</code> uses vendored <code>src/transformers</code>, use two clean environments (<code>requirements-llm.txt</code> and <code>requirements-retriever.txt</code>).
+        </p>
+        <div class="code-wrap">
+          <div class="code-bar">
+            <span>bash &mdash; Stage 1: Merge LoRA &amp; Generate BEIR Query Expansions (expandr-llm env)</span>
+            <button class="copy-btn" type="button" data-copy-target="code-ckpt-llm">Copy</button>
+          </div>
+          <pre><code id="code-ckpt-llm"># 1. Merge chengpingan/ExpandR_LLM LoRA onto Meta-Llama-3-8B-Instruct
+MODEL_PATH=chengpingan/ExpandR_LLM \
+BASE_MODEL_PATH=meta-llama/Meta-Llama-3-8B-Instruct \
+SAVE_PATH=model/merged_expandr_llm \
+bash scripts/merge_lora.sh
+
+# 2. Generate pseudo-document query expansions for BEIR datasets
+MODEL_PATH=model/merged_expandr_llm \
+BEIR_DIR=data/beir \
+QUERIES_FILE_NAME=queries_q2d.jsonl \
+bash scripts/gen_eval_data.sh</code></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-bar">
+            <span>bash &mdash; Stage 2: Evaluate ExpandR_Retriever &amp; Audit BEIR-14 / Quora (expandr-retriever env)</span>
+            <button class="copy-btn" type="button" data-copy-target="code-ckpt-ret">Copy</button>
+          </div>
+          <pre><code id="code-ckpt-ret"># 3. Evaluate ExpandR on BEIR (expanded queries)
+CUDA_VISIBLE_DEVICES=0 \
+MODEL_PATH=chengpingan/ExpandR_Retriever \
+BEIR_DIR=data/beir \
+OUTPUT_DIR_BASE=outputs/beir_eval_q2d \
+QUERY_FILE_NAME=queries_q2d.jsonl \
+bash scripts/eval_beir_15.sh
+
+# 4. Run raw-query Quora sanity check &amp; aggregate BEIR-14
+CUDA_VISIBLE_DEVICES=0 \
+MODEL_PATH=chengpingan/ExpandR_Retriever \
+BEIR_DIR=data/beir \
+OUTPUT_DIR_BASE=outputs/beir_eval_raw \
+QUERY_FILE_NAME=queries.jsonl \
+DATASETS="quora" \
+bash scripts/eval_beir_15.sh
+
+python tests/audit_beir14_quora.py \
+  --results_dir outputs/beir_eval_q2d \
+  --raw_results_dir outputs/beir_eval_raw</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section class="section section-alt" id="results">
+  <div class="container">
+    <h2 class="kicker">Verified EMNLP 2025 Benchmark Results</h2>
+    <p class="lead">
+      All metrics below are verified directly against <strong>EMNLP 2025 Main (Oral)</strong> Tables 2, 3, 6, and 8 (<code>0&ndash;100</code> scale; zero-shot BEIR-14 evaluation strictly separated from the E5 training corpus).
+    </p>
+
+    <h3 class="subhead">1. Main Zero-Shot BEIR-14 &amp; MS MARCO Performance (EMNLP 2025 Table 2, nDCG@10)</h3>
+    <div class="table-scroll">
+      <table class="rtab">
+        <thead>
+          <tr>
+            <th class="lcol">Dataset</th>
+            <th>AnchorDR Raw</th>
+            <th>AnchorDR FT</th>
+            <th class="ours-col">AnchorDR + ExpandR</th>
+            <th>&Delta; vs. Raw</th>
+            <th>Contriever Raw</th>
+            <th>Contriever FT</th>
+            <th class="ours-col">Contriever + ExpandR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lcol">ArguAna</td>
+            <td>29.50</td><td>48.51</td><td class="ours-col">49.16</td><td class="delta-pos">+19.66</td>
+            <td>37.90</td><td>53.48</td><td class="ours-col">55.39</td>
+          </tr>
+          <tr>
+            <td class="lcol">Climate-FEVER</td>
+            <td>23.44</td><td>26.63</td><td class="ours-col">31.76</td><td class="delta-pos">+8.32</td>
+            <td>15.50</td><td>23.04</td><td class="ours-col">29.77</td>
+          </tr>
+          <tr>
+            <td class="lcol">CQADupStack</td>
+            <td>30.30</td><td>34.72</td><td class="ours-col">35.18</td><td class="delta-pos">+4.88</td>
+            <td>28.43</td><td>31.60</td><td class="ours-col">33.00</td>
+          </tr>
+          <tr>
+            <td class="lcol">DBPedia</td>
+            <td>33.58</td><td>34.55</td><td class="ours-col">40.73</td><td class="delta-pos">+7.15</td>
+            <td>29.16</td><td>36.46</td><td class="ours-col">42.32</td>
+          </tr>
+          <tr>
+            <td class="lcol">FEVER</td>
+            <td>62.98</td><td>77.43</td><td class="ours-col">84.57</td><td class="delta-pos">+21.59</td>
+            <td>68.20</td><td>82.49</td><td class="ours-col">87.07</td>
+          </tr>
+          <tr>
+            <td class="lcol">FiQA</td>
+            <td>24.04</td><td>28.20</td><td class="ours-col">34.17</td><td class="delta-pos">+10.13</td>
+            <td>24.50</td><td>26.06</td><td class="ours-col">32.40</td>
+          </tr>
+          <tr>
+            <td class="lcol">HotpotQA</td>
+            <td>52.46</td><td>47.84</td><td class="ours-col">63.40</td><td class="delta-pos">+10.94</td>
+            <td>48.07</td><td>58.78</td><td class="ours-col">70.50</td>
+          </tr>
+          <tr>
+            <td class="lcol">NFCorpus</td>
+            <td>31.23</td><td>31.04</td><td class="ours-col">32.13</td><td class="delta-pos">+0.90</td>
+            <td>31.73</td><td>32.33</td><td class="ours-col">34.80</td>
+          </tr>
+          <tr>
+            <td class="lcol"><strong>NQ (largest gain)</strong></td>
+            <td>26.24</td><td>40.30</td><td class="ours-col">55.91</td><td class="delta-pos">+29.67</td>
+            <td>25.37</td><td>33.72</td><td class="ours-col">50.39</td>
+          </tr>
+          <tr class="warn-row">
+            <td class="lcol">Quora (counterexample)</td>
+            <td>83.49</td><td>85.06</td><td>79.34</td><td class="delta-neg">&minus;4.15</td>
+            <td>83.50</td><td>84.98</td><td>84.67</td>
+          </tr>
+          <tr>
+            <td class="lcol">Scidocs</td>
+            <td>16.57</td><td>15.77</td><td class="ours-col">16.82</td><td class="delta-pos">+0.25</td>
+            <td>14.91</td><td>14.94</td><td class="ours-col">17.85</td>
+          </tr>
+          <tr>
+            <td class="lcol">Scifact</td>
+            <td>59.84</td><td>60.51</td><td class="ours-col">63.43</td><td class="delta-pos">+3.59</td>
+            <td>64.92</td><td>68.84</td><td class="ours-col">69.68</td>
+          </tr>
+          <tr>
+            <td class="lcol">Touche-2020</td>
+            <td>12.37</td><td>13.76</td><td class="ours-col">24.53</td><td class="delta-pos">+12.16</td>
+            <td>16.68</td><td>10.46</td><td class="ours-col">17.38</td>
+          </tr>
+          <tr>
+            <td class="lcol"><strong>Trec-COVID</strong></td>
+            <td>51.44</td><td>53.71</td><td class="ours-col">78.85</td><td class="delta-pos">+27.41</td>
+            <td>27.45</td><td>30.03</td><td class="ours-col">47.98</td>
+          </tr>
+          <tr class="ours-row">
+            <td class="lcol">BEIR-14 Mean (Zero-Shot)</td>
+            <td>38.39</td><td>42.72</td><td>49.28</td><td class="delta-pos">+10.89 (13/14 &uarr;)</td>
+            <td>36.88</td><td>41.94</td><td>48.09</td>
+          </tr>
+          <tr>
+            <td class="lcol">MS MARCO (dev)</td>
+            <td>25.66</td><td>36.35</td><td class="ours-col">37.14</td><td class="delta-pos">+11.48</td>
+            <td>20.55</td><td>32.96</td><td class="ours-col">33.65</td>
+          </tr>
+          <tr>
+            <td class="lcol">All-15 Mean</td>
+            <td>37.54</td><td>42.29</td><td class="ours-col">48.47</td><td class="delta-pos">+10.93</td>
+            <td>35.79</td><td>41.34</td><td class="ours-col">47.12</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tnote">
+      Source: EMNLP 2025 Table 2 (nDCG@10, 0&ndash;100 scale). On BERT (also in Table 2), ExpandR similarly raises BEIR-14 mean from 4.29 (Raw) and 23.63 (FT) to 29.33. Raw AnchorDR vs. ExpandR BEIR-14 rows are also indexed in <a href="https://huggingface.co/datasets/evaleval/EEE_datastore/viewer/expandr-beir/sample" target="_blank" rel="noopener">evaleval/EEE_datastore (expandr-beir)</a>.
+    </p>
+
+    <h3 class="subhead">2. Joint Training vs. Frozen-Retriever Transfer &amp; Component Ablation (Tables 2, 3, 6 &amp; 8)</h3>
+    <div class="table-scroll">
+      <table class="rtab">
+        <thead>
+          <tr>
+            <th class="lcol">Paper Setting &amp; Metric</th>
+            <th style="text-align:left">Evaluation Scope</th>
+            <th>Raw Query</th>
+            <th>Reference Baseline</th>
+            <th class="ours-col">ExpandR</th>
+            <th>&Delta; vs. Raw</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grouprow"><td colspan="6">Joint Training vs. Frozen-Retriever Transfer (Tables 2, 6 &amp; 8)</td></tr>
+          <tr>
+            <td class="lcol">Table 2: Joint Training (AnchorDR, nDCG@10)</td>
+            <td style="text-align:left"><strong>BEIR-14 Mean</strong></td>
+            <td>38.39</td><td>FT: 42.72</td><td class="ours-col">49.28</td><td class="delta-pos">+10.89</td>
+          </tr>
+          <tr class="warn-row">
+            <td class="lcol">Table 2: Joint Training (AnchorDR, nDCG@10)</td>
+            <td style="text-align:left">Quora (duplicate Qs)</td>
+            <td>83.49</td><td>FT: 85.06</td><td>79.34</td><td class="delta-neg">&minus;4.15</td>
+          </tr>
+          <tr>
+            <td class="lcol">Table 6: Joint Training (AnchorDR, Recall@100)</td>
+            <td style="text-align:left">Quora (duplicate Qs)</td>
+            <td>95.71</td><td>FT: 98.11</td><td class="ours-col">96.15</td><td class="delta-pos">+0.44</td>
+          </tr>
+          <tr>
+            <td class="lcol">Table 8: Frozen AnchorDR Transfer (nDCG@10)</td>
+            <td style="text-align:left"><strong>BEIR-14 Mean</strong></td>
+            <td>38.4</td><td>Vanilla QE: 43.3</td><td class="ours-col">44.1</td><td class="delta-pos">+5.7</td>
+          </tr>
+          <tr class="warn-row">
+            <td class="lcol">Table 8: Frozen AnchorDR Transfer (nDCG@10)</td>
+            <td style="text-align:left">Quora (duplicate Qs)</td>
+            <td>83.5</td><td>Vanilla QE: 63.2</td><td>66.4</td><td class="delta-neg">&minus;17.1 (+3.2 vs. Vanilla QE)</td>
+          </tr>
+          <tr>
+            <td class="lcol">Table 8: Frozen BGE-large-1.5 Transfer (nDCG@10)</td>
+            <td style="text-align:left"><strong>BEIR-14 Mean</strong></td>
+            <td>52.8</td><td>Vanilla QE: 55.1</td><td class="ours-col">56.1</td><td class="delta-pos">+3.3</td>
+          </tr>
+          <tr>
+            <td class="lcol">Table 8: Frozen BGE-large-1.5 Transfer (nDCG@10)</td>
+            <td style="text-align:left">Quora (duplicate Qs)</td>
+            <td>89.0</td><td>Vanilla QE: 87.9</td><td>88.0</td><td class="delta-neg">&minus;1.0 (+0.1 vs. Vanilla QE)</td>
+          </tr>
+          <tr class="grouprow"><td colspan="6">Component Ablation on 8 Representative Benchmarks (Table 3, Avg. nDCG@10)</td></tr>
+          <tr>
+            <td class="lcol">AnchorDR &mdash; Full ExpandR vs. Ablations</td>
+            <td style="text-align:left">8-dataset Avg (MARCO + 7 BEIR)</td>
+            <td>42.03</td>
+            <td>w/o LLM: 53.05 &middot; w/o Ret: 51.72</td>
+            <td class="ours-col">57.28</td>
+            <td class="delta-pos">+15.25</td>
+          </tr>
+          <tr>
+            <td class="lcol">AnchorDR &mdash; Reward Signal Ablations</td>
+            <td style="text-align:left">8-dataset Avg (MARCO + 7 BEIR)</td>
+            <td>42.03</td>
+            <td>w/o Self-Rew: 56.25 &middot; w/o Ret-Rew: 55.65</td>
+            <td class="ours-col">57.28</td>
+            <td class="delta-pos">+15.25</td>
+          </tr>
+          <tr>
+            <td class="lcol">Contriever &mdash; Full ExpandR vs. Ablations</td>
+            <td style="text-align:left">8-dataset Avg (MARCO + 7 BEIR)</td>
+            <td>38.53</td>
+            <td>w/o LLM: 51.52 &middot; w/o Ret: 51.60</td>
+            <td class="ours-col">54.25</td>
+            <td class="delta-pos">+15.72</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout-warn" role="note" aria-label="Quora Negative-Transfer Boundary">
+      <h3>&#9888;&#65039; Quora Negative-Transfer Boundary &amp; Practitioner Guidance</h3>
+      <p>
+        While ExpandR improves <strong>13 of 14</strong> zero-shot BEIR datasets (asymmetric query-to-passage information retrieval), <strong>Quora</strong> is a <em>symmetric duplicate-question matching</em> benchmark where target documents are short paraphrased questions rather than answer passages. Generating answer-style pseudo-documents pulls the query embedding away from literal question phrasing:
+      </p>
+      <ul>
+        <li><strong>Frozen AnchorDR Transfer (Table 8, nDCG@10):</strong> Vanilla query expansion (HyDE / prompted LLM) drops Quora from <code>83.5 &rarr; 63.2</code> (<code>&minus;20.3</code>). ExpandR's ranking-aligned LLM recovers <strong>+3.2</strong> over vanilla QE (<code>66.4</code>), yet still trails the unexpanded raw query by <strong>&minus;17.1</strong>.</li>
+        <li><strong>Joint Training (Table 2 &amp; Table 6):</strong> Joint retriever adaptation narrows the Quora nDCG@10 gap from <code>&minus;17.1</code> to <strong>&minus;4.15</strong> (<code>83.49 &rarr; 79.34</code>), while Recall@100 rises slightly from <code>95.71 &rarr; 96.15</code> (<code>+0.44</code>).</li>
+        <li><strong>Actionable Rule for Practitioners:</strong> Always include an unexpanded <strong>raw-query baseline</strong> when evaluating query expansion; gate or disable generative pseudo-document expansion on symmetric duplicate-question retrieval; and use <code>python tests/audit_beir14_quora.py</code> to inspect BEIR-14 averages alongside Quora deltas.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESOURCES ================= -->
+<section class="section" id="resources">
+  <div class="container">
+    <h2 class="kicker">Open Resources &amp; Checkpoints</h2>
+    <p class="lead">
+      All pretrained checkpoints, DPO and retriever training datasets, code, interactive demo, and verified evaluation records are publicly available.
+    </p>
+
+    <div class="table-scroll">
+      <table class="rtab text-table">
+        <thead>
+          <tr>
+            <th>Resource</th>
+            <th>Description</th>
+            <th>Link</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>ACL Anthology Paper</strong></td>
+            <td>Official EMNLP 2025 Main (Oral) proceedings &amp; PDF (pp. 19036&ndash;19054, DOI: <code>10.18653/v1/2025.emnlp-main.963</code>)</td>
+            <td><a href="https://aclanthology.org/2025.emnlp-main.963/" target="_blank" rel="noopener">Proceedings</a> &middot; <a href="https://aclanthology.org/2025.emnlp-main.963.pdf" target="_blank" rel="noopener">PDF</a></td>
+          </tr>
+          <tr>
+            <td><strong>arXiv Preprint</strong></td>
+            <td>Preprint archive (<code>arXiv:2502.17057</code>; v1/v2 titled <em>LLM-QE</em>) and Hugging Face paper page</td>
+            <td><a href="https://arxiv.org/abs/2502.17057" target="_blank" rel="noopener">arXiv</a> &middot; <a href="https://arxiv.org/html/2502.17057" target="_blank" rel="noopener">HTML</a> &middot; <a href="https://huggingface.co/papers/2502.17057" target="_blank" rel="noopener">HF Paper</a></td>
+          </tr>
+          <tr>
+            <td><strong>GitHub Repository</strong></td>
+            <td>Official training, evaluation, zero-GPU quickstart, smoke tests, and BEIR-14 / Quora audit scripts (MIT License)</td>
+            <td><a href="https://github.com/NEUIR/ExpandR" target="_blank" rel="noopener">github.com/NEUIR/ExpandR</a></td>
+          </tr>
+          <tr>
+            <td><strong>Colab Quickstart</strong></td>
+            <td>Interactive walkthrough notebook for ExpandR query expansion, dense fusion, and BEIR-14 audit</td>
+            <td><a href="https://colab.research.google.com/github/NEUIR/ExpandR/blob/main/notebooks/ExpandR_Quickstart.ipynb" target="_blank" rel="noopener">Open in Google Colab</a></td>
+          </tr>
+          <tr>
+            <td><strong>HF Model: ExpandR_LLM</strong></td>
+            <td>DPO-aligned query expansion LoRA checkpoint based on Llama-3-8B-Instruct</td>
+            <td><a href="https://huggingface.co/chengpingan/ExpandR_LLM" target="_blank" rel="noopener">chengpingan/ExpandR_LLM</a></td>
+          </tr>
+          <tr>
+            <td><strong>HF Model: ExpandR_Retriever</strong></td>
+            <td>Contrastively trained dense retriever checkpoint based on AnchorDR</td>
+            <td><a href="https://huggingface.co/chengpingan/ExpandR_Retriever" target="_blank" rel="noopener">chengpingan/ExpandR_Retriever</a></td>
+          </tr>
+          <tr>
+            <td><strong>HF Dataset: LLM DPO Data</strong></td>
+            <td>RRF-scored preference pairs used to optimize the query expansion LLM with DPO</td>
+            <td><a href="https://huggingface.co/datasets/chengpingan/ExpandR_llm_training_data" target="_blank" rel="noopener">chengpingan/ExpandR_llm_training_data</a></td>
+          </tr>
+          <tr>
+            <td><strong>HF Dataset: Retriever Data</strong></td>
+            <td>Expanded query-passage training dataset used for contrastive dense retriever optimization</td>
+            <td><a href="https://huggingface.co/datasets/chengpingan/ExpandR_retriever_training_data" target="_blank" rel="noopener">chengpingan/ExpandR_retriever_training_data</a></td>
+          </tr>
+          <tr>
+            <td><strong>HF Collection</strong></td>
+            <td>Unified collection bundling all ExpandR models and training datasets</td>
+            <td><a href="https://huggingface.co/collections/chengpingan/expandr-6868f00180f9faf8926b89f8" target="_blank" rel="noopener">ExpandR Collection on Hugging Face</a></td>
+          </tr>
+          <tr>
+            <td><strong>Interactive HF Space</strong></td>
+            <td>Interactive explorer for query expansion in dense retrieval</td>
+            <td><a href="https://huggingface.co/spaces/chengpingan/query-expansion-for-dense-retrieval" target="_blank" rel="noopener">query-expansion-for-dense-retrieval</a></td>
+          </tr>
+          <tr>
+            <td><strong>Author Paper Note</strong></td>
+            <td>Verification notes, 2&times;2 ablation design, and <code>evaleval/EEE_datastore</code> checker on Pengcheng Huang's site</td>
+            <td><a href="https://passionate11.github.io/papers/expandr/" target="_blank" rel="noopener">passionate11.github.io/papers/expandr/</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section section-alt" id="faq">
+  <div class="container narrow">
+    <h2 class="kicker">Frequently Asked Questions</h2>
+    <div class="faq">
+      <div class="faq-item">
+        <h3>What problem does ExpandR solve in LLM-augmented dense retrieval?</h3>
+        <p>
+          Conventional LLM query expansion methods treat the LLM generator and dense retriever as independent modules: the LLM generates fluent text without knowing what helps the retriever rank relevant documents, while the retriever is trained only on raw queries. ExpandR (formerly arXiv preprint LLM-QE) closes this gap by jointly optimizing both modules so the dense retriever learns to exploit expanded query representations and the LLM learns to generate expansions aligned with ranking preferences.
+        </p>
+      </div>
+      <div class="faq-item">
+        <h3>How does ExpandR jointly optimize the LLM expander and the dense retriever?</h3>
+        <p>
+          ExpandR decomposes the joint retrieval likelihood <code>P(d* | q; &Phi;, &Theta;) = P(d* | q, d_exp; &Phi;) &middot; P(d_exp | q; &Theta;)</code> into two complementary stages. First, the dense retriever (&Phi;) is trained contrastively with in-batch negatives using the averaged query-expansion embedding <code>(q + d_exp) / 2</code>. Second, candidate expansions from the LLM (&Theta;) are ranked by combining a retriever reward (similarity to the ground-truth document) and a self-reward (similarity to an LLM-generated answer) via Reciprocal Rank Fusion (<code>1/rank_ret + 1/rank_self</code>) to construct preference pairs for Direct Preference Optimization (DPO).
+        </p>
+      </div>
+      <div class="faq-item">
+        <h3>What are ExpandR's verified BEIR-14 gains and what is the Quora failure boundary?</h3>
+        <p>
+          On zero-shot BEIR-14 (EMNLP 2025 Table 2, nDCG@10), jointly trained ExpandR raises AnchorDR mean performance from <strong>38.39 to 49.28 (+10.89 vs. raw query; +6.56 vs. standard fine-tuning at 42.72)</strong>, improving on 13 of 14 datasets with peak gains on NQ (+29.67) and Trec-COVID (+27.41). The lone counterexample is Quora duplicate-question matching, where answer-style pseudo-documents introduce paraphrase drift relative to literal duplicate questions: Quora drops from 83.49 to 79.34 (&minus;4.15) under joint training (Table 2, though Recall@100 rises from 95.71 to 96.15 in Table 6), and on frozen AnchorDR transfer (Table 8) ExpandR recovers +3.2 over vanilla QE (63.2 &rarr; 66.4) yet remains &minus;17.1 below raw queries (83.5). Practitioners should benchmark against raw queries and disable generative expansion on symmetric duplicate-question retrieval.
+        </p>
+      </div>
+      <div class="faq-item">
+        <h3>How can I reproduce or test ExpandR in 30 seconds on CPU without a GPU?</h3>
+        <p>
+          Clone <a href="https://github.com/NEUIR/ExpandR" target="_blank" rel="noopener">NEUIR/ExpandR</a>, install <code>faiss-cpu numpy torch</code> plus editable <code>src/beir</code> (<code>pip install --no-deps -e src/beir</code>), and run <code>python examples/quickstart_expand_and_retrieve.py --mock &amp;&amp; python tests/audit_beir14_quora.py</code>. This executes the real <code>Promptor</code>, <code>DenseEncoderModel</code> embedding fusion, CPU FAISS search, and EMNLP 2025 BEIR-14/Quora audit in under 30 seconds with zero downloads. You can also launch <a href="https://colab.research.google.com/github/NEUIR/ExpandR/blob/main/notebooks/ExpandR_Quickstart.ipynb" target="_blank" rel="noopener"><code>notebooks/ExpandR_Quickstart.ipynb</code></a> directly in Google Colab.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHINESE SUMMARY ================= -->
+<section class="section" id="zh" lang="zh-CN">
+  <div class="container narrow">
+    <h2 class="kicker">中文速览</h2>
+    <div class="zh-box">
+      <p>
+        <strong>论文简介：</strong><strong>ExpandR</strong>（<em>ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance</em>，收录于 <strong>EMNLP 2025 主会 Oral</strong>，DOI：<code>10.18653/v1/2025.emnlp-main.963</code>，早期 arXiv 预印本 <code>2502.17057</code> v1/v2 标题为 <strong>LLM-QE</strong>）由东北大学自然语言处理与信息检索团队（NEUIR，共同一作姚思佳、黄鹏程，通讯作者刘正皓）与清华大学团队合作完成。
+      </p>
+      <p>
+        <strong>核心方法（两阶段联合优化）：</strong>现有大模型查询扩写（Query Expansion）往往将 LLM 生成器与稠密检索器（Dense Retriever）割裂优化，导致生成的伪文档虽流畅却未必契合检索排序需求。ExpandR 将联合检索概率拆解为协同优化的两步：（1）<strong>稠密检索器对比训练</strong>：将原始查询与 LLM 生成伪文档的归一化表示做平均融合 <code>(q + d_exp) / 2</code>，结合批内负采样对比学习，让检索器学会利用扩写语义；（2）<strong>面向排序偏好的 DPO 对齐</strong>：结合“检索器奖励（扩写与真实正例文档的相似度排序）”与“自洽回答奖励（扩写与 LLM 生成答案的相似度排序）”，通过倒数排名融合（RRF：<code>1/rank_ret + 1/rank_self</code>）筛选优劣扩写对，用 DPO 微调 Llama-3-8B-Instruct。
+      </p>
+      <p>
+        <strong>关键实验与 Quora 适用边界：</strong>在训练（E5 语料）与评测严格隔离的 <strong>14 个零样本 BEIR 数据集</strong>（EMNLP 2025 表 2，nDCG@10）上，联合优化后的 ExpandR 将 AnchorDR 均分从 <strong>38.39 提升至 49.28（+10.89，超越常规微调 42.72 达 +6.56）</strong>，在 <strong>13/14</strong> 个任务上取得显著提升（NQ +29.67、Trec-COVID +27.41、FEVER +21.59）；跨检索器零样本迁移到冻结的 BGE-large-1.5 同样将 BEIR-14 均分从 52.8 提升至 <strong>56.1（+3.3）</strong>。同时，我们明确汇报了 <strong>Quora 重复问句检索的负迁移边界</strong>：对称问句匹配任务中，答案式伪文档扩写会造成语义漂移——在冻结 AnchorDR 迁移（表 8）中，ExpandR 虽比朴素扩写（63.2）恢复 +3.2 至 66.4，但仍低于原始查询（83.5，&minus;17.1）；联合训练（表 2）将差距收敛至 &minus;4.15（83.49 &rarr; 79.34），且 Recall@100（表 6）微升 +0.44（95.71 &rarr; 96.15）。工程实践中应对齐原始查询基线，并在对称问句匹配场景谨慎开启生成式扩写。
+      </p>
+      <p>
+        <strong>开源与 30 秒复现：</strong>完整代码（<a href="https://github.com/NEUIR/ExpandR" target="_blank" rel="noopener">NEUIR/ExpandR</a>）、预训练权重（<code>chengpingan/ExpandR_LLM</code>、<code>chengpingan/ExpandR_Retriever</code>）、训练数据、Colab 笔记本与 Hugging Face 在线体验空间均已开源。无需 GPU 即可在 30 秒内运行 <code>examples/quickstart_expand_and_retrieve.py --mock</code> 与 <code>tests/audit_beir14_quora.py</code> 完成全链路验证。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BIBTEX ================= -->
+<section class="section section-alt" id="bibtex">
+  <div class="container narrow">
+    <h2 class="kicker">BibTeX Citation</h2>
+    <p class="lead">If you find ExpandR useful in your research or retrieval pipelines, please cite our EMNLP 2025 paper:</p>
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span>BibTeX &mdash; ACL Anthology (EMNLP 2025 Main Oral)</span>
+        <button class="copy-btn" type="button" data-copy-target="bibText">Copy</button>
+      </div>
+      <pre><code id="bibText">@inproceedings{yao-etal-2025-expandr,
+    title = "{E}xpand{R}: Teaching Dense Retrievers Beyond Queries with {LLM} Guidance",
+    author = "Yao, Sijia  and
+      Huang, Pengcheng  and
+      Liu, Zhenghao  and
+      Gu, Yu  and
+      Yan, Yukun  and
+      Yu, Shi  and
+      Yu, Ge",
+    editor = "Christodoulopoulos, Christos  and
+      Chakraborty, Tanmoy  and
+      Rose, Carolyn  and
+      Peng, Violet",
+    booktitle = "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing",
+    month = nov,
+    year = "2025",
+    address = "Suzhou, China",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.emnlp-main.963/",
+    doi = "10.18653/v1/2025.emnlp-main.963",
+    pages = "19036--19054",
+    ISBN = "979-8-89176-332-6"
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer">
+  <div class="container narrow">
+    <p class="foot-links">
+      <a href="https://aclanthology.org/2025.emnlp-main.963/" target="_blank" rel="noopener">ACL Anthology</a> &middot;
+      <a href="https://doi.org/10.18653/v1/2025.emnlp-main.963" target="_blank" rel="noopener">DOI</a> &middot;
+      <a href="https://arxiv.org/abs/2502.17057" target="_blank" rel="noopener">arXiv</a> &middot;
+      <a href="https://github.com/NEUIR/ExpandR" target="_blank" rel="noopener">GitHub</a> &middot;
+      <a href="https://huggingface.co/collections/chengpingan/expandr-6868f00180f9faf8926b89f8" target="_blank" rel="noopener">Hugging Face</a> &middot;
+      <a href="https://huggingface.co/spaces/chengpingan/query-expansion-for-dense-retrieval" target="_blank" rel="noopener">HF Space</a> &middot;
+      <a href="llms.txt">llms.txt</a> &middot;
+      <a href="https://passionate11.github.io/papers/expandr/" target="_blank" rel="noopener">Author Page</a>
+    </p>
+    <p class="foot-meta">More research from co-first author <a href="https://passionate11.github.io/" target="_blank" rel="noopener">Pengcheng Huang</a>:</p>
+    <ul class="related">
+      <li><a href="https://passionate11.github.io/Uncode-project-page/" target="_blank" rel="noopener">UNCODE: Empirical Analysis of Decoding Biases in Masked Diffusion Models</a> (ACL 2026 Oral)</li>
+      <li><a href="https://passionate11.github.io/ParamMute-project-page/" target="_blank" rel="noopener">ParamMute: Suppressing Knowledge-Critical FFNs for Faithful Retrieval-Augmented Generation</a> (NeurIPS 2025)</li>
+      <li><a href="https://passionate11.github.io/ec2-bench-project-page/" target="_blank" rel="noopener">EC&sup2;-Bench: Empowering Edge Agents &mdash; A Systematic Analysis of Edge-Cloud Collaboration in LLM Agent Execution</a> (arXiv 2026)</li>
+      <li><a href="https://passionate11.github.io/Translate-and-Revise-project-page/" target="_blank" rel="noopener">Translate-and-Revise: Boosting Large Language Models for Constrained Translation</a> (CCL 2024)</li>
+    </ul>
+    <p class="foot-fine">Project page for &ldquo;ExpandR: Teaching Dense Retrievers Beyond Queries with LLM Guidance&rdquo; (EMNLP 2025 Main Oral).</p>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" aria-label="Back to top" title="Back to top">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure" aria-hidden="true" tabindex="-1">
+  <img src="" alt="" id="lightboxImg" />
+</div>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
